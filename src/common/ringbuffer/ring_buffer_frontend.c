@@ -1405,7 +1405,7 @@ void lib_ring_buffer_move_consumer(struct lttng_ust_ring_buffer *buf,
 	 * the writer in flight recorder mode.
 	 */
 	consumed = uatomic_read(&buf->consumed);
-	while ((long) consumed - (long) consumed_new < 0)
+	while ((long) (consumed - consumed_new) < 0)
 		consumed = uatomic_cmpxchg(&buf->consumed, consumed,
 					   consumed_new);
 }
@@ -1560,8 +1560,8 @@ retry:
 	 * Check that the buffer we are getting is after or at consumed_cur
 	 * position.
 	 */
-	if ((long) subbuf_trunc(consumed, chan)
-	    - (long) subbuf_trunc(consumed_cur, chan) < 0)
+	if ((long) (subbuf_trunc(consumed, chan)
+		    - subbuf_trunc(consumed_cur, chan)) < 0)
 		goto nodata;
 
 	/*
