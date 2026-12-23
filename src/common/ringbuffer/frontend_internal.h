@@ -669,7 +669,7 @@ void lib_ring_buffer_lazy_padding_as_owner(const struct lttng_ust_ring_buffer_co
 					unsigned long *sampled_reserve)
 {
 	struct commit_counters_hot *cc_hot;
-	long hot, reserve;
+	unsigned long hot, reserve;
 
 	reserve = v_read(config, &buf->offset);
 	if (sampled_reserve)
@@ -699,7 +699,7 @@ void lib_ring_buffer_lazy_padding_as_owner(const struct lttng_ust_ring_buffer_co
 	 * At this point, a lazy padding is only required if the hot commit
 	 * counter is not fully balanced with respect to the reserve position.
 	 */
-	if (reserve - (long)subbuf_minimum_reserve(hot, subbuf_idx, chan) > 0) {
+	if ((long) (reserve - subbuf_minimum_reserve(hot, subbuf_idx, chan)) > 0) {
 		lib_ring_buffer_lazy_padding_as_owner_slow(config, chan, buf, subbuf_idx,
 						handle, ctx, hot);
 	}

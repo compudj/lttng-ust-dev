@@ -2832,7 +2832,7 @@ void lib_ring_buffer_lazy_padding_as_owner_slow(const struct lttng_ust_ring_buff
 	struct switch_offsets offsets = { 0 };
 	unsigned long padding, oldidx;
 
-	assert(v_read(config, &buf->offset) - (long)subbuf_minimum_reserve(hot, subbuf_idx, chan) > 0);
+	assert((long) (v_read(config, &buf->offset) - subbuf_minimum_reserve(hot, subbuf_idx, chan)) > 0);
 
 	padding = subbuf_trunc(hot, chan) + chan->backend.subbuf_size - hot;
 
