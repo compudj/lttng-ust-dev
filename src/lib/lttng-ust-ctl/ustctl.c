@@ -2198,17 +2198,16 @@ int do_fixup_stalled_subbuf_as_owner(const struct lttng_ust_ring_buffer_config *
 
 			cold = v_read(config, &cc_cold->cc_sb);
 
-			/*
-			 * Since the sub-buffer is full, fill_reserve will point
-			 * to the next buffer. Thus, it is certain that it is at
-			 * least buf_size.
-			 */
 			if (cold != hot) {
 				/* Crash happend during deliver. */
 				if (cold == (hot - chan->backend.subbuf_size) + 1) {
 					v_set(config, &cc_cold->cc_sb, cold - 1);
 				}
-				assert(fill_reserve > chan->backend.buf_size);
+				/*
+				 * Both calls take the last position of this
+				 * full sub-buffer. fill_reserve is the end of
+				 * this sub-buffer one buffer turn later.
+				 */
 				lib_ring_buffer_reserve_push_reader(config, buf, chan,
 								fill_reserve - chan->backend.buf_size - 1);
 				lib_ring_buffer_check_deliver_slow(config, buf, chan,
@@ -2290,7 +2289,7 @@ int fixup_stalled_subbuf(const struct lttng_ust_ring_buffer_config *config,
 
 	} else if (actual_owner == LTTNG_UST_ABI_OWNER_ID_UNSET) {
 
-		long reserve;
+		unsigned long reserve;
 
 		reserve = v_read(config, &buf->offset);
 		cmm_smp_rmb();
@@ -2310,7 +2309,7 @@ int fixup_stalled_subbuf(const struct lttng_ust_ring_buffer_config *config,
 		 * ownership must be taken first and then the check must be
 		 * remade.
 		 */
-		long fill_reserve = (((subbuf_trunc(hot, chan) >> chan->backend.subbuf_size_order) << chan->backend.buf_size_order)
+		unsigned long fill_reserve = (((subbuf_trunc(hot, chan) >> chan->backend.subbuf_size_order) << chan->backend.buf_size_order)
 				+ (subbuf_idx << chan->backend.subbuf_size_order) + chan->backend.subbuf_size);
 
 		if (subbuf_align(reserve, chan) - fill_reserve == 0) {
@@ -2318,7 +2317,7 @@ int fixup_stalled_subbuf(const struct lttng_ust_ring_buffer_config *config,
 				return 0;
 		} else {
 
-			long reserve_diff = reserve - fill_reserve;
+			long reserve_diff = (long) (reserve - fill_reserve);
 
 			/*
 			 * This can only happen if the commit counter of this
